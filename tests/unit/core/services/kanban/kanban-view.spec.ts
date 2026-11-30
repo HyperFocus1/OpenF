@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, of } from 'rxjs';
-import { KanbanSnapshot } from '@models/kanban/kanban.model';
+import { KanbanSnapshot, TaskChanges, TaskMove } from '@models/kanban/kanban.model';
 import { KANBAN_SERVICE_TOKEN } from '@configs/tokens';
 import { KanbanStateService } from '@core/services/kanban/kanban-state.service';
 import { KanbanMockServiceImpl } from '@core/services/kanban/kanban-mock-impl.service';
@@ -47,8 +47,12 @@ async function stateFor(input?: KanbanSnapshot) {
     readBoard: vi.fn(() => of(structuredClone(data))),
     createProject: vi.fn(() => of(structuredClone(data))),
     createTask: vi.fn(() => of(data.tasks[0])),
-    updateTask: vi.fn(() => of(undefined)),
-    moveTask: vi.fn(() => of(undefined)),
+    updateTask: vi.fn((id: string, changes: TaskChanges) =>
+      of({ ...data.tasks.find((task) => task.id === id)!, ...changes }),
+    ),
+    moveTask: vi.fn((move: TaskMove) =>
+      of({ ...data.tasks.find((task) => task.id === move.id)!, columnId: move.columnId }),
+    ),
     addComment: vi.fn(() => of(undefined)),
     toggleCommentReaction: vi.fn(() => of(undefined)),
   };

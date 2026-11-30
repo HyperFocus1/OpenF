@@ -87,12 +87,10 @@ export class KanbanApiServiceImpl implements KanbanService {
       title: draft.title,
       description: draft.description,
     };
-    return this.http
-      .post<KanbanApiProject>(this.url + '/projects', request)
-      .pipe(
-        tap(() => this.session.markProjectInitialized()),
-        switchMap((project) => this.loadProject(project)),
-      );
+    return this.http.post<KanbanApiProject>(this.url + '/projects', request).pipe(
+      tap(() => this.session.markProjectInitialized()),
+      switchMap((project) => this.loadProject(project)),
+    );
   }
 
   createTask(draft: TaskDraft): Observable<KanbanTask> {
@@ -113,44 +111,39 @@ export class KanbanApiServiceImpl implements KanbanService {
     });
   }
 
-  updateTask(id: string, changes: TaskChanges): Observable<void> {
+  updateTask(id: string, changes: TaskChanges): Observable<KanbanTask> {
     return defer(() => {
       if (changes.bookmarked !== undefined) {
         return throwError(() => new Error('La API todavía no admite tareas guardadas.'));
       }
       const task = this.requireTask(id);
-      let request: Observable<unknown> = of(undefined);
+      let request = of(this.toTask(task, this.currentUser(this.requireProject())));
       if (changes.priority !== undefined) {
-        request = request.pipe(
-          concatMap(() =>
-            this.http
-              .put<KanbanApiTask>(`${this.url}/tasks/${task.id}`, {
-                title: task.title,
-                description: task.description,
-                priority: this.apiPriority(changes.priority!),
-              })
-              .pipe(tap((updated) => this.apiTasks.set(id, updated))),
-          ),
-        );
+        request = this.http
+          .put<KanbanApiTask>(`${this.url}/tasks/${task.id}`, {
+            title: task.title,
+            description: task.description,
+            priority: this.apiPriority(changes.priority),
+          })
+          .pipe(map((updated) => this.rememberTask(updated)));
       }
       if (changes.columnId !== undefined) {
         request = request.pipe(
           concatMap(() => this.moveTask({ id, columnId: changes.columnId!, beforeId: null })),
         );
       }
-      return request.pipe(map(() => undefined));
+      return request;
     });
   }
 
-  moveTask(move: TaskMove): Observable<void> {
+  moveTask(move: TaskMove): Observable<KanbanTask> {
     return defer(() => {
       const task = this.requireTask(move.id);
+      const column = this.board?.columns.find((column) => column.id === move.columnId);
+      if (!column) throw new Error('Columna no disponible.');
+      const columnId = this.numericId(move.columnId, 'columna');
       const destination = [...this.apiTasks.values()]
-        .filter(
-          (candidate) =>
-            candidate.columnId === this.numericId(move.columnId, 'columna') &&
-            candidate.id !== task.id,
-        )
+        .filter((candidate) => candidate.columnId === columnId && candidate.id !== task.id)
         .sort((left, right) => left.positionY - right.positionY);
       const beforeIndex = destination.findIndex(
         (candidate) => String(candidate.id) === move.beforeId,
@@ -158,25 +151,11 @@ export class KanbanApiServiceImpl implements KanbanService {
       const positionOrder = beforeIndex < 0 ? destination.length : beforeIndex;
       return this.http
         .patch<KanbanApiTask>(`${this.url}/tasks/${task.id}/position`, {
-          columnId: this.numericId(move.columnId, 'columna'),
+          columnId,
           positionOrder,
+          status: column.completed ? 'COMPLETED' : 'PENDING',
         })
-        .pipe(
-          switchMap((moved) => {
-            const completed = this.board?.columns.find(
-              (column) => column.id === move.columnId,
-            )?.completed;
-            if (completed && moved.status !== 'COMPLETED') {
-              return this.http.post<KanbanApiTask>(`${this.url}/tasks/${task.id}/complete`, {});
-            }
-            if (completed === false && moved.status === 'COMPLETED') {
-              return this.http.post<KanbanApiTask>(`${this.url}/tasks/${task.id}/reopen`, {});
-            }
-            return of(moved);
-          }),
-          tap((moved) => this.apiTasks.set(move.id, moved)),
-          map(() => undefined),
-        );
+        .pipe(map((moved) => this.rememberTask(moved)));
     });
   }
 
@@ -214,7 +193,7 @@ export class KanbanApiServiceImpl implements KanbanService {
     tasks: KanbanApiTask[],
   ): KanbanSnapshot {
     const person = this.currentUser(project);
-    const ordered = [...columns].sort((left, right) => left.positionY - right.positionY);
+    const ordered = [...columns].sort((left, right) => left.positionX - right.positionX);
     const completedId = ordered.at(-1)?.id;
     const reviewId = ordered.length > 2 ? ordered.at(-2)?.id : undefined;
     const mappedColumns: KanbanColumn[] = ordered.map((column, index) => {
@@ -224,7 +203,7 @@ export class KanbanApiServiceImpl implements KanbanService {
         id: String(column.id),
         projectId: String(column.projectId),
         name: column.name,
-        position: column.positionY,
+        position: column.positionX,
         color: column.color,
         icon: completed ? 'check-circle' : review ? 'eye' : index === 1 ? 'clock' : 'circle',
         tone: completed || index === 1 ? 'primary' : 'neutral',
@@ -310,6 +289,11 @@ export class KanbanApiServiceImpl implements KanbanService {
   private requireProject(): KanbanApiProject {
     if (!this.activeProject) throw new Error('Primero carga un proyecto.');
     return this.activeProject;
+  }
+
+  private rememberTask(task: KanbanApiTask): KanbanTask {
+    this.apiTasks.set(String(task.id), task);
+    return this.toTask(task, this.currentUser(this.requireProject()));
   }
 
   private requireTask(id: string): KanbanApiTask {

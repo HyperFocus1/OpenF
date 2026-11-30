@@ -14,8 +14,8 @@ export interface KanbanService {
   readBoard(): Observable<KanbanSnapshot | null>;
   createProject(draft: ProjectDraft): Observable<KanbanSnapshot>;
   createTask(draft: TaskDraft): Observable<KanbanTask>;
-  updateTask(id: string, changes: TaskChanges): Observable<void>;
-  moveTask(move: TaskMove): Observable<void>;
+  updateTask(id: string, changes: TaskChanges): Observable<KanbanTask>;
+  moveTask(move: TaskMove): Observable<KanbanTask>;
   addComment(id: string, text: string): Observable<void>;
   toggleCommentReaction(change: TaskReactionChange): Observable<void>;
 }

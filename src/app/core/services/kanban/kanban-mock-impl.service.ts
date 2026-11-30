@@ -455,8 +455,10 @@ export class KanbanMockServiceImpl implements KanbanService {
     });
   }
 
-  updateTask(id: string, changes: TaskChanges): Observable<void> {
+  updateTask(id: string, changes: TaskChanges): Observable<KanbanTask> {
     return this.respond(() => {
+      if (!this.board.tasks.some((task) => task.id === id))
+        throw new Error('La tarea no está disponible.');
       if (changes.columnId !== undefined) this.requireColumn(changes.columnId);
       if (
         changes.priority !== undefined &&
@@ -472,35 +474,36 @@ export class KanbanMockServiceImpl implements KanbanService {
             }
           : task,
       );
+      return structuredClone(this.board.tasks.find((task) => task.id === id)!);
     });
   }
 
-  moveTask(move: TaskMove): Observable<void> {
+  moveTask(move: TaskMove): Observable<KanbanTask> {
     return this.respond(() => {
       this.requireColumn(move.columnId);
       const task = this.board.tasks.find((task) => task.id === move.id);
-      if (!task) return;
+      if (!task) throw new Error('La tarea no está disponible.');
       const destination = this.board.tasks
         .filter((task) => task.columnId === move.columnId && task.id !== move.id)
         .sort((a, b) => a.positionY - b.positionY);
       const beforeIndex = destination.findIndex((task) => task.id === move.beforeId);
-      destination.splice(beforeIndex < 0 ? destination.length : beforeIndex, 0, {
+      const index = beforeIndex < 0 ? destination.length : beforeIndex;
+      const previous = destination[index - 1]?.positionY;
+      const next = destination[index]?.positionY;
+      const positionY =
+        previous === undefined
+          ? (next ?? 200) / 2
+          : next === undefined
+            ? previous + 100
+            : previous + (next - previous) / 2;
+      const moved: KanbanTask = {
         ...task,
         columnId: move.columnId,
-      });
-      const positions = new Map(destination.map((task, index) => [task.id, (index + 1) * 100]));
-      this.board.tasks = this.board.tasks.map((item) =>
-        item.id === move.id
-          ? {
-              ...task,
-              columnId: move.columnId,
-              positionY: positions.get(item.id)!,
-              activity: [this.activity('movió la tarea a otra columna.'), ...task.activity],
-            }
-          : positions.has(item.id)
-            ? { ...item, positionY: positions.get(item.id)! }
-            : item,
-      );
+        positionY,
+        activity: [this.activity('movió la tarea a otra columna.'), ...task.activity],
+      };
+      this.board.tasks = this.board.tasks.map((item) => (item.id === move.id ? moved : item));
+      return structuredClone(moved);
     });
   }
 

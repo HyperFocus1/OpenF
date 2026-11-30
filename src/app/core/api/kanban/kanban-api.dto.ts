@@ -15,7 +15,7 @@ export interface KanbanApiColumn {
   projectId: number;
   name: string;
   color: string;
-  positionY: number;
+  positionX: number;
 }
 
 export interface KanbanApiTask {

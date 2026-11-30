@@ -1,11 +1,12 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { defer, finalize, map, Observable, Subscription, switchMap } from 'rxjs';
+import { defer, finalize, map, Observable, of, Subscription, switchMap } from 'rxjs';
 import { KANBAN_SERVICE_TOKEN } from '@configs/tokens';
 import { LocalFileService } from '@core/services/files/local-file.service';
 import {
   ColumnId,
   KanbanSnapshot,
+  KanbanTask,
   ProjectDraft,
   TaskChanges,
   TaskDraft,
@@ -287,7 +288,9 @@ export class KanbanStateService {
           this.patchScreen({ announcement: `Proyecto ${data.project.name} creado.` });
         },
         error: () =>
-          this.errorState.set('No pudimos crear el proyecto. Revisa los datos e inténtalo de nuevo.'),
+          this.errorState.set(
+            'No pudimos crear el proyecto. Revisa los datos e inténtalo de nuevo.',
+          ),
       });
   }
   updateTask(id: string, changes: TaskChanges): void {
@@ -300,6 +303,7 @@ export class KanbanStateService {
             : `${id} actualizada.`,
         });
       },
+      this.withTask,
     );
   }
   moveTask(move: TaskMove): void {
@@ -309,6 +313,7 @@ export class KanbanStateService {
         this.order.set('manual');
         this.patchScreen({ announcement: `${move.id}: ${this.columnName(move.columnId)}.` });
       },
+      this.withTask,
     );
   }
   addComment(id: string, text: string): void {
@@ -354,13 +359,19 @@ export class KanbanStateService {
   private mutate<T>(
     request: () => Observable<T>,
     success: (result: T) => void = () => undefined,
+    reconcile?: (data: KanbanSnapshot, result: T) => KanbanSnapshot,
   ): void {
     if (this.saving() || this.loading() || !this.snapshot()) return;
     this.savingState.set(true);
     this.errorState.set('');
     defer(request)
       .pipe(
-        switchMap((result) => this.source.readBoard().pipe(map((data) => ({ result, data })))),
+        switchMap((result) => {
+          const current = this.snapshot();
+          return reconcile && current
+            ? of({ result, data: reconcile(current, result) })
+            : this.source.readBoard().pipe(map((data) => ({ result, data })));
+        }),
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.savingState.set(false)),
       )
@@ -371,6 +382,13 @@ export class KanbanStateService {
         },
         error: () => this.errorState.set('No se pudo guardar el cambio. Vuelve a intentarlo.'),
       });
+  }
+
+  private withTask(data: KanbanSnapshot, task: KanbanTask): KanbanSnapshot {
+    return {
+      ...data,
+      tasks: data.tasks.map((current) => (current.id === task.id ? task : current)),
+    };
   }
 
   private setSnapshot(data: KanbanSnapshot | null): void {

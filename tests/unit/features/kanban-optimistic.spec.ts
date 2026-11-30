@@ -5,7 +5,7 @@ import { firstValueFrom, of, Subject } from 'rxjs';
 import { KANBAN_SERVICE_TOKEN } from '@configs/tokens';
 import { KanbanMockServiceImpl } from '@core/services/kanban/kanban-mock-impl.service';
 import { KanbanStateService } from '@core/services/kanban/kanban-state.service';
-import { KanbanSnapshot } from '@models/kanban/kanban.model';
+import { KanbanSnapshot, KanbanTask } from '@models/kanban/kanban.model';
 import { KanbanBoard } from '@features/kanban/components/kanban-board/kanban-board';
 import { KanbanPage } from '@features/kanban/kanban-page';
 import { KanbanUiStateService } from '@features/kanban/kanban-ui-state.service';
@@ -18,10 +18,9 @@ beforeAll(async () => {
 
 function boardPage() {
   const data = structuredClone(initial);
-  const mutation = new Subject<void>();
-  const refresh = new Subject<KanbanSnapshot>();
+  const mutation = new Subject<KanbanTask>();
   const source = {
-    readBoard: vi.fn().mockReturnValueOnce(of(data)).mockReturnValue(refresh),
+    readBoard: vi.fn(() => of(data)),
     moveTask: vi.fn(() => mutation),
   };
   TestBed.overrideComponent(KanbanPage, {
@@ -41,14 +40,14 @@ function boardPage() {
     board.componentInstance.moved.emit({ id, columnId, index });
     fixture.detectChanges();
   };
-  return { fixture, board, root, data, source, mutation, refresh, ids, move };
+  return { fixture, board, root, data, source, mutation, ids, move };
 }
 
 describe('Kanban: estado de UI y movimientos optimistas', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('aísla el estado por página y descarta la cola al destruir su componente', () => {
-    const { fixture, source, mutation, move } = boardPage();
+    const { fixture, source, mutation, data, move } = boardPage();
     source.readBoard.mockReturnValue(of(structuredClone(initial)));
     const second = TestBed.createComponent(KanbanPage);
     second.detectChanges();
@@ -65,7 +64,7 @@ describe('Kanban: estado de UI y movimientos optimistas', () => {
     ).toHaveLength(3);
 
     fixture.destroy();
-    mutation.next();
+    mutation.next(data.tasks[0]);
     mutation.complete();
     second.detectChanges();
     expect(source.moveTask).toHaveBeenCalledTimes(1);
@@ -73,11 +72,10 @@ describe('Kanban: estado de UI y movimientos optimistas', () => {
     expect(secondState.savingMoves()).toBe(false);
   });
 
-  it('mueve inmediatamente, mantiene la tarjeta durante el refresco y confirma el orden recibido', () => {
-    const { fixture, root, data, source, mutation, refresh, ids, move } = boardPage();
+  it('mueve inmediatamente y confirma la respuesta sin volver a cargar el tablero', () => {
+    const { fixture, root, data, source, mutation, ids, move } = boardPage();
     const original = structuredClone(data);
     move('OF-001', 'todo', 1);
-
     expect(ids('backlog')).toEqual(['OF-002', 'OF-003']);
     expect(ids('todo')).toEqual(['OF-004', 'OF-001', 'OF-005', 'OF-006']);
     expect(root.textContent).toContain('Guardando cambios');
@@ -87,25 +85,10 @@ describe('Kanban: estado de UI y movimientos optimistas', () => {
       beforeId: 'OF-005',
     });
     expect(data).toEqual(original);
-
-    mutation.next();
+    mutation.next({ ...data.tasks[0], columnId: 'todo', positionY: 450 });
     mutation.complete();
     fixture.detectChanges();
-    expect(source.readBoard).toHaveBeenCalledTimes(2);
-    expect(ids('todo')[1]).toBe('OF-001');
-    expect(root.textContent).toContain('Guardando cambios');
-
-    const confirmed = structuredClone(data);
-    Object.assign(
-      confirmed.tasks.find((task) => task.id === 'OF-001')!,
-      {
-        columnId: 'todo',
-        positionY: 450,
-      },
-    );
-    refresh.next(confirmed);
-    refresh.complete();
-    fixture.detectChanges();
+    expect(source.readBoard).toHaveBeenCalledTimes(1);
     expect(ids('todo')).toEqual(['OF-004', 'OF-001', 'OF-005', 'OF-006']);
     expect(root.textContent).not.toContain('Guardando cambios');
   });
@@ -123,21 +106,24 @@ describe('Kanban: estado de UI y movimientos optimistas', () => {
     expect(root.querySelector('of-alert')?.textContent).toContain('No se pudo guardar');
     expect(root.querySelector('fieldset')?.disabled).toBe(false);
 
-    source.moveTask.mockReturnValue(new Subject<void>());
+    source.moveTask.mockReturnValue(new Subject<KanbanTask>());
     move('OF-002', 'todo', 2);
     expect(ids('todo')[2]).toBe('OF-002');
     expect(source.moveTask).toHaveBeenCalledTimes(2);
   });
 
-  it('revierte también si falla la lectura de confirmación', () => {
-    const { fixture, mutation, refresh, ids, move } = boardPage();
+  it('confirma sin depender de una lectura adicional que podría fallar', () => {
+    const { fixture, source, mutation, data, ids, move } = boardPage();
+    source.readBoard.mockImplementation(() => {
+      throw new Error('No se debe recargar');
+    });
     move('OF-001', 'done', 0);
-    mutation.next();
+    mutation.next({ ...data.tasks[0], columnId: 'done', positionY: 50 });
     mutation.complete();
-    refresh.error(new Error('No se pudo refrescar'));
     fixture.detectChanges();
-    expect(ids('backlog')[0]).toBe('OF-001');
-    expect(ids('done')).not.toContain('OF-001');
+    expect(ids('backlog')).not.toContain('OF-001');
+    expect(ids('done')[0]).toBe('OF-001');
+    expect(source.readBoard).toHaveBeenCalledTimes(1);
   });
 
   it('reordena la misma columna con filtros y restaura el orden si falla', () => {
@@ -160,7 +146,7 @@ describe('Kanban: estado de UI y movimientos optimistas', () => {
 
     state.clearFilters();
     fixture.detectChanges();
-    source.moveTask.mockReturnValue(new Subject<void>());
+    source.moveTask.mockReturnValue(new Subject<KanbanTask>());
     board.componentInstance.moved.emit({ id: 'OF-001', columnId: 'backlog', index: 2 });
     fixture.detectChanges();
     expect(ids('backlog')).toEqual(['OF-002', 'OF-003', 'OF-001']);
@@ -191,7 +177,7 @@ describe('Kanban: estado de UI y movimientos optimistas', () => {
     });
     expect(source.moveTask).not.toHaveBeenCalled();
     move('OF-001', 'todo', 0);
-    source.moveTask.mockReturnValueOnce(new Subject<void>());
+    source.moveTask.mockReturnValueOnce(new Subject<KanbanTask>());
     move('OF-002', 'todo', 0);
     expect(ids('backlog')).toEqual(['OF-003']);
     expect(ids('todo').slice(0, 2)).toEqual(['OF-002', 'OF-001']);
@@ -224,8 +210,8 @@ describe('Kanban: estado de UI y movimientos optimistas', () => {
   });
 
   it('mantiene el último movimiento de la misma tarjeta aunque falle el anterior', () => {
-    const { fixture, source, mutation, refresh, data, ids, move } = boardPage();
-    const second = new Subject<void>();
+    const { fixture, source, mutation, data, ids, move } = boardPage();
+    const second = new Subject<KanbanTask>();
     move('OF-001', 'todo', 0);
     source.moveTask.mockReturnValueOnce(second);
     move('OF-001', 'done', 0);
@@ -240,32 +226,24 @@ describe('Kanban: estado de UI y movimientos optimistas', () => {
       beforeId: 'OF-010',
     });
 
-    second.next();
+    second.next({ ...data.tasks[0], columnId: 'done', positionY: 50 });
     second.complete();
-    const confirmed = structuredClone(data);
-    Object.assign(confirmed.tasks[0], { columnId: 'done', positionY: 0 });
-    refresh.next(confirmed);
-    refresh.complete();
     fixture.detectChanges();
     expect(ids('done')[0]).toBe('OF-001');
     expect(ids('backlog')).not.toContain('OF-001');
   });
 
   it('conserva el primer movimiento confirmado cuando falla la segunda tarjeta', () => {
-    const { fixture, source, mutation, refresh, data, ids, move } = boardPage();
-    const second = new Subject<void>();
+    const { fixture, source, mutation, data, ids, move } = boardPage();
+    const second = new Subject<KanbanTask>();
     move('OF-001', 'todo', 0);
     source.moveTask.mockReturnValueOnce(second);
     move('OF-002', 'review', 0);
     expect(ids('todo')[0]).toBe('OF-001');
     expect(ids('review')[0]).toBe('OF-002');
 
-    mutation.next();
+    mutation.next({ ...data.tasks[0], columnId: 'todo', positionY: 50 });
     mutation.complete();
-    const confirmed = structuredClone(data);
-    Object.assign(confirmed.tasks[0], { columnId: 'todo', positionY: 0 });
-    refresh.next(confirmed);
-    refresh.complete();
     fixture.detectChanges();
     expect(ids('review')[0]).toBe('OF-002');
     second.error(new Error('Falló solo la segunda tarjeta'));
