@@ -2,7 +2,17 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_URL } from '@configs/tokens';
-import { LoginRequest, RegisterRequest, SessionFailure, SessionResponse, SessionUser } from '@models/auth/auth.model';
+import {
+  AuthLoginRequest,
+  AuthRegisterRequest,
+  AuthSessionResponse,
+} from '@core/api/auth/auth-api.dto';
+import {
+  AuthenticatedSession,
+  LoginCredentials,
+  RegistrationData,
+  SessionFailure,
+} from '@models/auth/auth.model';
 import { AuthService } from './auth.service';
 
 @Injectable()
@@ -10,20 +20,27 @@ export class AuthApiServiceImpl implements AuthService {
   private readonly http = inject(HttpClient);
   private readonly url = inject(API_URL).replace(/\/$/, '') + '/session';
 
-  async restoreSession(): Promise<SessionUser | null> {
+  async restoreSession(): Promise<AuthenticatedSession | null> {
     try {
-      return (await firstValueFrom(this.http.get<SessionResponse>(this.url))).user;
+      return this.toSession(await firstValueFrom(this.http.get<AuthSessionResponse>(this.url)));
     } catch (error: unknown) {
       if (error instanceof HttpErrorResponse && error.status === 401) return null;
       throw error;
     }
   }
 
-  login(request: LoginRequest): Promise<SessionUser> {
+  login(credentials: LoginCredentials): Promise<AuthenticatedSession> {
+    const request: AuthLoginRequest = credentials;
     return this.authenticate('login', request);
   }
 
-  register(request: RegisterRequest): Promise<SessionUser> {
+  register(data: RegistrationData): Promise<AuthenticatedSession> {
+    const request: AuthRegisterRequest = {
+      name: data.name,
+      last_name: data.lastName,
+      email: data.email,
+      password: data.password,
+    };
     return this.authenticate('register', request);
   }
 
@@ -35,11 +52,28 @@ export class AuthApiServiceImpl implements AuthService {
     }
   }
 
-  private async authenticate(action: 'login' | 'register', request: LoginRequest | RegisterRequest): Promise<SessionUser> {
+  private async authenticate(
+    action: 'login' | 'register',
+    request: AuthLoginRequest | AuthRegisterRequest,
+  ): Promise<AuthenticatedSession> {
     // Always obtain the current anonymous session and CSRF cookie before a mutation.
     await this.restoreSession();
-    const result = await firstValueFrom(this.http.post<SessionResponse>(this.url + '/' + action, request));
-    if (!result.user) throw new SessionFailure('invalid-response');
-    return result.user;
+    const result = await firstValueFrom(
+      this.http.post<AuthSessionResponse>(this.url + '/' + action, request),
+    );
+    const session = this.toSession(result);
+    if (!session) throw new SessionFailure('invalid-response');
+    return session;
+  }
+
+  private toSession(response: AuthSessionResponse): AuthenticatedSession | null {
+    if (!response.user) return null;
+    if (typeof response.hasProjectInitializer !== 'boolean') {
+      throw new SessionFailure('invalid-response');
+    }
+    return {
+      user: response.user,
+      hasProjectInitializer: response.hasProjectInitializer,
+    };
   }
 }

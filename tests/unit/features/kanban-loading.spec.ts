@@ -1,12 +1,12 @@
 import { TestBed } from '@angular/core/testing';
-import { firstValueFrom, Subject } from 'rxjs';
+import { firstValueFrom, of, Subject } from 'rxjs';
 import { KANBAN_SERVICE_TOKEN } from '@configs/tokens';
 import { KanbanSnapshot } from '@models/kanban/kanban.model';
 import { KanbanMockServiceImpl } from '@core/services/kanban/kanban-mock-impl.service';
 import { KanbanPage } from '@features/kanban/kanban-page';
 
 function pendingPage() {
-  const request = new Subject<KanbanSnapshot>();
+  const request = new Subject<KanbanSnapshot | null>();
   const readBoard = vi.fn(() => request.asObservable());
   TestBed.overrideComponent(KanbanPage, {
     add: {
@@ -58,5 +58,44 @@ describe('Kanban: carga inicial', () => {
     expect(root.querySelector('of-alert')?.textContent).toContain('No se pudo cargar');
     expect(root.textContent).toContain('Reintentar carga');
     expect(root.getAttribute('aria-busy')).toBeNull();
+  });
+
+  it('muestra el onboarding al recibir una lista vacía y crea el primer proyecto', async () => {
+    const data = await firstValueFrom(new KanbanMockServiceImpl().readBoard());
+    data.project.name = 'Mi proyecto';
+    data.tasks = [];
+    const source = {
+      readBoard: vi.fn(() => of(null)),
+      createProject: vi.fn(() => of(data)),
+    };
+    TestBed.overrideComponent(KanbanPage, {
+      add: { providers: [{ provide: KANBAN_SERVICE_TOKEN, useValue: source }] },
+    });
+    const fixture = TestBed.createComponent(KanbanPage);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('of-project-onboarding')).not.toBeNull();
+    expect(root.textContent).toContain('Crea tu primer proyecto');
+    expect(root.querySelector('of-alert')).toBeNull();
+    expect(root.querySelector('of-tabs')).toBeNull();
+
+    const title = root.querySelector<HTMLInputElement>('#project-title')!;
+    const description = root.querySelector<HTMLTextAreaElement>('#project-description')!;
+    title.value = '  Mi proyecto  ';
+    title.dispatchEvent(new Event('input', { bubbles: true }));
+    description.value = '  Organizar las tareas del equipo  ';
+    description.dispatchEvent(new Event('input', { bubbles: true }));
+    root
+      .querySelector('form')!
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(source.createProject).toHaveBeenCalledWith({
+      title: 'Mi proyecto',
+      description: 'Organizar las tareas del equipo',
+    });
+    expect(root.querySelector('of-project-onboarding')).toBeNull();
+    expect(root.querySelector('of-kanban')).not.toBeNull();
   });
 });

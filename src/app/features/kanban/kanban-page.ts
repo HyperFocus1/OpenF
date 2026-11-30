@@ -4,16 +4,17 @@ import { Kanban } from './kanban';
 import { Alert, Button } from '@shared/ui';
 import { KanbanLayout } from './components/kanban-layout/kanban-layout';
 import { KanbanLoading } from './components/kanban-loading/kanban-loading';
+import { ProjectOnboarding } from './components/project-onboarding/project-onboarding';
 import { KanbanUiStateService } from './kanban-ui-state.service';
 
 /** Route boundary: connects DI with the input/output view, without mapping source data. */
 @Component({
   selector: 'of-kanban-page',
-  imports: [Alert, Button, Kanban, KanbanLayout, KanbanLoading],
+  imports: [Alert, Button, Kanban, KanbanLayout, KanbanLoading, ProjectOnboarding],
   providers: [provideKanban(), KanbanUiStateService],
   template: `
     <of-kanban-layout
-      [tabs]="state.tabs"
+      [tabs]="state.empty() ? [] : state.tabs"
       [activeView]="state.activeView()"
       (activeViewChange)="state.dispatch({ type: 'viewChanged', value: $event })"
     >
@@ -22,6 +23,12 @@ import { KanbanUiStateService } from './kanban-ui-state.service';
           [view]="view"
           [savingMoves]="state.savingMoves()"
           (action)="state.dispatch($event)"
+        />
+      } @else if (state.empty()) {
+        <of-project-onboarding
+          [busy]="state.saving()"
+          [error]="state.error()"
+          (created)="state.createProject($event)"
         />
       } @else if (state.error()) {
         <div

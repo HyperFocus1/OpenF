@@ -21,7 +21,7 @@ describe('Demo sin transporte HTTP', () => {
 
   it('registra, evita duplicados y permite volver a entrar en la misma ejecución', async () => {
     const session = TestBed.inject(SessionService);
-    const data = { name: 'Ana', last_name: 'Pérez', email: 'ana@example.test', password: 'password' };
+    const data = { name: 'Ana', lastName: 'Pérez', email: 'ana@example.test', password: 'password' };
     await session.register(data);
     expect(session.user()?.lastName).toBe('Pérez');
     await session.logout();

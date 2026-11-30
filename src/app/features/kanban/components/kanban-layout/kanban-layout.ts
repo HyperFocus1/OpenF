@@ -9,12 +9,14 @@ import { Tabs, TabOption } from '@shared/ui';
     <div class="mx-auto min-w-0 max-w-[1720px] px-7 pt-8 pb-8 compact:px-2 compact:pt-4">
       <header class="flex flex-col items-start gap-2.5">
         <h1 class="text-[28px] leading-tight font-normal tracking-[-0.7px]">Tasks</h1>
-        <of-tabs
-          label="Vistas de tareas"
-          panelId="kanban-panel"
-          [options]="tabs()"
-          [(value)]="activeView"
-        />
+        @if (tabs().length) {
+          <of-tabs
+            label="Vistas de tareas"
+            panelId="kanban-panel"
+            [options]="tabs()"
+            [(value)]="activeView"
+          />
+        }
       </header>
       <ng-content />
     </div>

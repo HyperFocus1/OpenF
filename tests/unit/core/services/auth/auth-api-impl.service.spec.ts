@@ -33,7 +33,7 @@ describe('Sesión HTTP con cookies', () => {
     const login = session.login(credentials);
     const bootstrap = http.expectOne('/api/session');
     expect(bootstrap.request.withCredentials).toBe(true);
-    bootstrap.flush({ user: null });
+    bootstrap.flush({ user: null, hasProjectInitializer: false });
     await Promise.resolve();
     await Promise.resolve();
     const request = http.expectOne('/api/session/login');
@@ -41,21 +41,27 @@ describe('Sesión HTTP con cookies', () => {
     expect(request.request.withCredentials).toBe(true);
     expect(request.request.headers.get('X-XSRF-TOKEN')).toBe('csrf-test');
     expect(request.request.headers.has('Authorization')).toBe(false);
-    request.flush({ user });
+    request.flush({ user, hasProjectInitializer: false });
     await login;
     expect(session.user()).toEqual(user);
+    expect(session.hasProjectInitializer()).toBe(false);
   });
 
   it('envía el contrato de registro existente y rechaza respuestas sin usuario', async () => {
-    const data = { name: 'Persona', last_name: 'Prueba', email: user.email, password: 'password' };
+    const data = { name: 'Persona', lastName: 'Prueba', email: user.email, password: 'password' };
     const registration = session.register(data);
     const rejected = expect(registration).rejects.toMatchObject({ code: 'invalid-response' });
-    http.expectOne('/api/session').flush({ user: null });
+    http.expectOne('/api/session').flush({ user: null, hasProjectInitializer: false });
     await Promise.resolve();
     await Promise.resolve();
     const request = http.expectOne('/api/session/register');
-    expect(request.request.body).toEqual(data);
-    request.flush({ user: null });
+    expect(request.request.body).toEqual({
+      name: data.name,
+      last_name: data.lastName,
+      email: data.email,
+      password: data.password,
+    });
+    request.flush({ user: null, hasProjectInitializer: false });
     await rejected;
     expect(session.authenticated()).toBe(false);
   });
@@ -65,15 +71,16 @@ describe('Sesión HTTP con cookies', () => {
     http.expectOne('/api/session').flush({}, { status: 401, statusText: 'Unauthorized' });
     await Promise.resolve();
     await Promise.resolve();
-    http.expectOne('/api/session/login').flush({ user });
+    http.expectOne('/api/session/login').flush({ user, hasProjectInitializer: false });
     await login;
     expect(session.user()).toEqual(user);
   });
 
   it('conserva la sesión si logout recibe 403, y acepta 401 como sesión expirada', async () => {
     const refresh = session.refresh();
-    http.expectOne('/api/session').flush({ user });
+    http.expectOne('/api/session').flush({ user, hasProjectInitializer: true });
     await refresh;
+    expect(session.hasProjectInitializer()).toBe(true);
     const logout = session.logout();
     const rejected = expect(logout).rejects.toBeInstanceOf(HttpErrorResponse);
     http.expectOne('/api/session/logout').flush({}, { status: 403, statusText: 'Forbidden' });
@@ -88,7 +95,7 @@ describe('Sesión HTTP con cookies', () => {
 
   it('limpia una sesión expirada y redirige sin enviar cookies a otros orígenes', async () => {
     const refresh = session.refresh();
-    http.expectOne('/api/session').flush({ user });
+    http.expectOne('/api/session').flush({ user, hasProjectInitializer: false });
     await refresh;
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const client = TestBed.inject(HttpClient);

@@ -5,12 +5,13 @@ import { AuthService } from '@core/services/auth/auth.service';
 
 describe('Estado de sesión independiente del transporte', () => {
   const user = { id: 1, email: 'persona@example.test', name: 'Persona', lastName: 'Prueba' };
+  const authenticated = { user, hasProjectInitializer: false };
   let auth: AuthService;
   let session: SessionService;
 
   beforeEach(() => {
-    auth = { restoreSession: vi.fn(async () => user), login: vi.fn(async () => user),
-      register: vi.fn(async () => user), logout: vi.fn(async () => undefined) };
+    auth = { restoreSession: vi.fn(async () => authenticated), login: vi.fn(async () => authenticated),
+      register: vi.fn(async () => authenticated), logout: vi.fn(async () => undefined) };
     TestBed.configureTestingModule({ providers: [{ provide: AUTH_SERVICE_TOKEN, useValue: auth }] });
     session = TestBed.inject(SessionService);
   });
@@ -41,11 +42,11 @@ describe('Estado de sesión independiente del transporte', () => {
   });
 
   it('no restaura una lectura antigua después de limpiar la sesión', async () => {
-    let resolve!: (value: typeof user) => void;
+    let resolve!: (value: typeof authenticated) => void;
     vi.mocked(auth.restoreSession).mockReturnValueOnce(new Promise(done => { resolve = done; }));
     const pending = session.refresh();
     session.clear();
-    resolve(user);
+    resolve(authenticated);
     await pending;
     expect(session.authenticated()).toBe(false);
   });
@@ -57,6 +58,14 @@ describe('Estado de sesión independiente del transporte', () => {
     await session.login({ email: user.email, password: 'password' });
     resolve(null);
     await pending;
+    expect(session.user()).toEqual(user);
+  });
+
+  it('marca localmente que el primer proyecto ya fue creado', async () => {
+    await session.refresh();
+    expect(session.hasProjectInitializer()).toBe(false);
+    session.markProjectInitialized();
+    expect(session.hasProjectInitializer()).toBe(true);
     expect(session.user()).toEqual(user);
   });
 });

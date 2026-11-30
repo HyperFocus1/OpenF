@@ -3,10 +3,10 @@ import { Injectable } from '@angular/core';
 import { AuthService } from '@core/services/auth/auth.service';
 import { AuthMockServiceImpl } from '@core/services/auth/auth-mock-impl.service';
 import {
-  LoginRequest,
-  RegisterRequest,
+  AuthenticatedSession,
+  LoginCredentials,
+  RegistrationData,
   SessionFailure,
-  SessionUser,
 } from '@models/auth/auth.model';
 
 export type AuthScenario =
@@ -26,7 +26,7 @@ export class AuthFixture implements AuthService {
     this.needsSeed = scenario === 'authenticated';
   }
 
-  async restoreSession(): Promise<SessionUser | null> {
+  async restoreSession(): Promise<AuthenticatedSession | null> {
     if (this.needsSeed) {
       this.needsSeed = false;
       await this.implementation.login(demoCredentials);
@@ -34,13 +34,13 @@ export class AuthFixture implements AuthService {
     return this.implementation.restoreSession();
   }
 
-  async login(request: LoginRequest): Promise<SessionUser> {
+  async login(request: LoginCredentials): Promise<AuthenticatedSession> {
     await this.beforeRequest();
     if (this.scenario === 'invalid-credentials') throw new SessionFailure('invalid-credentials');
     return this.implementation.login(request);
   }
 
-  async register(request: RegisterRequest): Promise<SessionUser> {
+  async register(request: RegistrationData): Promise<AuthenticatedSession> {
     await this.beforeRequest();
     if (this.scenario === 'email-taken') throw new SessionFailure('email-taken');
     return this.implementation.register(request);

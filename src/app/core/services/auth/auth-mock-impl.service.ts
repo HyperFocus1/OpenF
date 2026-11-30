@@ -1,5 +1,11 @@
 import { Injectable } from '@angular/core';
-import { LoginRequest, RegisterRequest, SessionFailure, SessionUser } from '@models/auth/auth.model';
+import {
+  AuthenticatedSession,
+  LoginCredentials,
+  RegistrationData,
+  SessionFailure,
+  SessionUser,
+} from '@models/auth/auth.model';
 import { AuthService } from './auth.service';
 
 interface DemoAccount { user: SessionUser; password: string; }
@@ -17,27 +23,31 @@ export class AuthMockServiceImpl implements AuthService {
   }];
   private currentUser: SessionUser | null = null;
 
-  async restoreSession(): Promise<SessionUser | null> {
-    return this.currentUser ? { ...this.currentUser } : null;
+  async restoreSession(): Promise<AuthenticatedSession | null> {
+    return this.currentUser ? this.session(this.currentUser) : null;
   }
 
-  async login(request: LoginRequest): Promise<SessionUser> {
-    const account = this.accounts.find(item => item.user.email === request.email.trim().toLowerCase());
-    if (!account || account.password !== request.password) throw new SessionFailure('invalid-credentials');
+  async login(credentials: LoginCredentials): Promise<AuthenticatedSession> {
+    const account = this.accounts.find(item => item.user.email === credentials.email.trim().toLowerCase());
+    if (!account || account.password !== credentials.password) throw new SessionFailure('invalid-credentials');
     this.currentUser = { ...account.user };
-    return { ...this.currentUser };
+    return this.session(this.currentUser);
   }
 
-  async register(request: RegisterRequest): Promise<SessionUser> {
-    const email = request.email.trim().toLowerCase();
+  async register(data: RegistrationData): Promise<AuthenticatedSession> {
+    const email = data.email.trim().toLowerCase();
     if (this.accounts.some(item => item.user.email === email)) throw new SessionFailure('email-taken');
-    const user = { id: this.accounts.length + 1, email, name: request.name.trim(), lastName: request.last_name.trim() };
-    this.accounts.push({ user, password: request.password });
+    const user = { id: this.accounts.length + 1, email, name: data.name.trim(), lastName: data.lastName.trim() };
+    this.accounts.push({ user, password: data.password });
     this.currentUser = { ...user };
-    return { ...user };
+    return this.session(user);
   }
 
   async logout(): Promise<void> {
     this.currentUser = null;
+  }
+
+  private session(user: SessionUser): AuthenticatedSession {
+    return { user: { ...user }, hasProjectInitializer: true };
   }
 }

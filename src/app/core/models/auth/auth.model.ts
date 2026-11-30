@@ -5,9 +5,20 @@ export interface SessionUser {
   lastName: string;
 }
 
-export interface LoginRequest { email: string; password: string; }
-export interface RegisterRequest extends LoginRequest { name: string; last_name: string; }
-export interface SessionResponse { user: SessionUser | null; }
+export interface AuthenticatedSession {
+  user: SessionUser;
+  hasProjectInitializer: boolean;
+}
+
+export interface LoginCredentials {
+  email: string;
+  password: string;
+}
+
+export interface RegistrationData extends LoginCredentials {
+  name: string;
+  lastName: string;
+}
 
 export type SessionFailureCode = 'invalid-credentials' | 'email-taken' | 'invalid-response';
 

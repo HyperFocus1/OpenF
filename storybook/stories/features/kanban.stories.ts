@@ -2,6 +2,7 @@ import { Meta, moduleMetadata, StoryObj } from '@storybook/angular';
 import { KanbanPage } from '@features/kanban/kanban-page';
 import { KanbanLayout } from '@features/kanban/components/kanban-layout/kanban-layout';
 import { KanbanLoading } from '@features/kanban/components/kanban-loading/kanban-loading';
+import { ProjectOnboarding } from '@features/kanban/components/project-onboarding/project-onboarding';
 import { KANBAN_TABS } from '@core/services/kanban/kanban-view.mapper';
 import {
   emptySearch,
@@ -39,6 +40,18 @@ export const Loading: Story = {
       @else { <div id="kanban-panel" role="tabpanel" [attr.aria-labelledby]="'kanban-panel-tab-' + activeView" tabindex="0" class="mt-7 min-h-96"></div> }
     </of-kanban-layout>
   `,
+  }),
+};
+export const FirstProject: Story = {
+  name: 'Primer proyecto',
+  decorators: [moduleMetadata({ imports: [KanbanLayout, ProjectOnboarding] })],
+  render: () => ({
+    props: { tabs: [], activeView: 'board' },
+    template: `
+      <of-kanban-layout [tabs]="tabs" [(activeView)]="activeView">
+        <of-project-onboarding />
+      </of-kanban-layout>
+    `,
   }),
 };
 export const List: Story = { name: 'Lista', play: showList };

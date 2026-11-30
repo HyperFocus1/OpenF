@@ -45,6 +45,7 @@ async function stateFor(input?: KanbanSnapshot) {
   const data = input ?? (await customBoard());
   const source: KanbanService = {
     readBoard: vi.fn(() => of(structuredClone(data))),
+    createProject: vi.fn(() => of(structuredClone(data))),
     createTask: vi.fn(() => of(data.tasks[0])),
     updateTask: vi.fn(() => of(undefined)),
     moveTask: vi.fn(() => of(undefined)),

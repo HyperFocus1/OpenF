@@ -1,14 +1,21 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import { AUTH_SERVICE_TOKEN } from '@configs/tokens';
-import { LoginRequest, RegisterRequest, SessionUser } from '@models/auth/auth.model';
+import {
+  AuthenticatedSession,
+  LoginCredentials,
+  RegistrationData,
+} from '@models/auth/auth.model';
 
 @Service()
 export class SessionService {
   private readonly auth = inject(AUTH_SERVICE_TOKEN);
-  private readonly userState = signal<SessionUser | null>(null);
+  private readonly sessionState = signal<AuthenticatedSession | null>(null);
   private initialized: Promise<void> | undefined;
   private revision = 0;
-  readonly user = this.userState.asReadonly();
+  readonly user = computed(() => this.sessionState()?.user ?? null);
+  readonly hasProjectInitializer = computed(
+    () => this.sessionState()?.hasProjectInitializer ?? false,
+  );
   readonly authenticated = computed(() => this.user() !== null);
 
   ensureInitialized(): Promise<void> {
@@ -17,20 +24,20 @@ export class SessionService {
 
   async refresh(): Promise<void> {
     const revision = ++this.revision;
-    const user = await this.auth.restoreSession();
-    if (revision === this.revision) this.userState.set(user);
+    const session = await this.auth.restoreSession();
+    if (revision === this.revision) this.sessionState.set(session);
   }
 
-  async login(request: LoginRequest): Promise<void> {
+  async login(credentials: LoginCredentials): Promise<void> {
     const revision = ++this.revision;
-    const user = await this.auth.login(request);
-    if (revision === this.revision) this.accept(user);
+    const session = await this.auth.login(credentials);
+    if (revision === this.revision) this.accept(session);
   }
 
-  async register(request: RegisterRequest): Promise<void> {
+  async register(data: RegistrationData): Promise<void> {
     const revision = ++this.revision;
-    const user = await this.auth.register(request);
-    if (revision === this.revision) this.accept(user);
+    const session = await this.auth.register(data);
+    if (revision === this.revision) this.accept(session);
   }
 
   async logout(): Promise<void> {
@@ -40,12 +47,18 @@ export class SessionService {
 
   clear(): void {
     ++this.revision;
-    this.userState.set(null);
+    this.sessionState.set(null);
     this.initialized = undefined;
   }
 
-  private accept(user: SessionUser): void {
-    this.userState.set(user);
+  markProjectInitialized(): void {
+    this.sessionState.update((session) =>
+      session ? { ...session, hasProjectInitializer: true } : session,
+    );
+  }
+
+  private accept(session: AuthenticatedSession): void {
+    this.sessionState.set(session);
     this.initialized = Promise.resolve();
   }
 }

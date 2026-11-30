@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, throwError } from 'rxjs';
 import { TestScheduler } from 'rxjs/testing';
-import { provideKanban } from '@configs/kanban.providers';
+import { provideKanban } from '@configs/kanban.providers.mock';
 import { KANBAN_SERVICE_TOKEN } from '@configs/tokens';
 import { KanbanStateService } from '@core/services/kanban/kanban-state.service';
 import { KanbanMockServiceImpl } from '@core/services/kanban/kanban-mock-impl.service';
@@ -44,10 +44,10 @@ describe('Kanban: contrato mock y estado asíncrono', () => {
 
   it('aísla snapshots e instancias de las constantes privadas', async () => {
     const source = TestBed.inject(KANBAN_SERVICE_TOKEN);
-    const snapshot = await firstValueFrom(source.readBoard());
+    const snapshot = (await firstValueFrom(source.readBoard()))!;
     snapshot.tasks[0].title = 'Modificación externa';
     snapshot.project.members[0].name = 'Otro nombre';
-    const stored = await firstValueFrom(source.readBoard());
+    const stored = (await firstValueFrom(source.readBoard()))!;
     expect(stored.tasks[0].title).not.toBe('Modificación externa');
     expect(stored.project.members[0].name).not.toBe('Otro nombre');
     await firstValueFrom(
@@ -92,7 +92,7 @@ describe('Kanban: contrato mock y estado asíncrono', () => {
     await Promise.all(
       invalid.map((draft) => expect(firstValueFrom(source.createTask(draft))).rejects.toThrow()),
     );
-    expect((await firstValueFrom(source.readBoard())).tasks).toHaveLength(11);
+    expect((await firstValueFrom(source.readBoard()))!.tasks).toHaveLength(11);
   });
 
   it('combina búsqueda y filtros sin alterar los totales', async () => {
@@ -206,7 +206,7 @@ describe('Kanban: contrato mock y estado asíncrono', () => {
     const state = await readyState();
     state.createTask({ ...state.initialDraft()!, title: 'No debe guardarse' });
     TestBed.resetTestingModule();
-    expect((await firstValueFrom(source.readBoard())).tasks).toHaveLength(11);
+    expect((await firstValueFrom(source.readBoard()))!.tasks).toHaveLength(11);
   });
 });
 

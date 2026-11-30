@@ -5,7 +5,8 @@
     "packageManager": "pnpm",
     "cache": {
       "enabled": false
-    }
+    },
+    "analytics": false
   },
   "newProjectRoot": "projects",
   "projects": {
@@ -69,6 +70,10 @@
                 {
                   "replace": "src/app/config/auth.providers.ts",
                   "with": "src/app/config/auth.providers.mock.ts"
+                },
+                {
+                  "replace": "src/app/config/kanban.providers.ts",
+                  "with": "src/app/config/kanban.providers.mock.ts"
                 }
               ]
             }
@@ -101,7 +106,7 @@
         "storybook": {
           "builder": "@storybook/angular:start-storybook",
           "options": {
-            "browserTarget": "open-f:build:development",
+            "browserTarget": "open-f:build:mock",
             "configDir": "storybook/.storybook",
             "tsConfig": "storybook/tsconfig.json",
             "styles": ["storybook/styles/preview.css"],
@@ -120,7 +125,7 @@
         "build-storybook": {
           "builder": "@storybook/angular:build-storybook",
           "options": {
-            "browserTarget": "open-f:build:development",
+            "browserTarget": "open-f:build:mock",
             "configDir": "storybook/.storybook",
             "tsConfig": "storybook/tsconfig.json",
             "styles": ["storybook/styles/preview.css"],

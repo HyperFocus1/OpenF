@@ -4,14 +4,22 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../../src/app/app.routes';
 import { provideAuth } from '@configs/auth.providers.mock';
 import { provideAssistant } from '@configs/assistant.providers';
+import { KANBAN_SERVICE_TOKEN } from '@configs/tokens';
 import { SessionService } from '@core/services/auth/session.service';
+import { KanbanMockServiceImpl } from '@core/services/kanban/kanban-mock-impl.service';
+import { KanbanPage } from '@features/kanban/kanban-page';
 
 describe('Vistas y navegación del sidebar', () => {
-  beforeEach(() =>
+  beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [provideRouter(routes), provideAuth(), provideAssistant()],
-    }),
-  );
+    });
+    TestBed.overrideComponent(KanbanPage, {
+      add: {
+        providers: [{ provide: KANBAN_SERVICE_TOKEN, useClass: KanbanMockServiceImpl }],
+      },
+    });
+  });
 
   it('mantiene los iconos de acción delineados al alternar la contraseña', async () => {
     const harness = await RouterTestingHarness.create('/login');

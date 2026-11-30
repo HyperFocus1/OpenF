@@ -82,6 +82,10 @@ export interface TaskMove {
   columnId: ColumnId;
   beforeId: string | null;
 }
+export interface ProjectDraft {
+  title: string;
+  description: string;
+}
 export interface KanbanProject {
   accessLabel: string;
   status: KanbanCatalogItem;

@@ -3,6 +3,7 @@ import { map, Observable, timer } from 'rxjs';
 import {
   KanbanSnapshot,
   KanbanTask,
+  ProjectDraft,
   TaskPerson,
   TaskChanges,
   TaskDraft,
@@ -386,6 +387,24 @@ export class KanbanMockServiceImpl implements KanbanService {
 
   readBoard(): Observable<KanbanSnapshot> {
     return this.respond(() => structuredClone(this.board));
+  }
+
+  createProject(draft: ProjectDraft): Observable<KanbanSnapshot> {
+    return this.respond(() => {
+      const title = draft.title.trim();
+      const description = draft.description.trim();
+      if (!title || title.length > 15) throw new Error('El nombre no es válido.');
+      if (description.length < 8 || description.length > 400)
+        throw new Error('La descripción no es válida.');
+      this.board.project = {
+        ...this.board.project,
+        name: title,
+        tagline: description,
+        description,
+      };
+      this.board.tasks = [];
+      return structuredClone(this.board);
+    });
   }
 
   createTask(draft: TaskDraft): Observable<KanbanTask> {

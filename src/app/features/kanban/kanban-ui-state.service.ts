@@ -1,6 +1,7 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { KanbanStateService } from '@core/services/kanban/kanban-state.service';
 import type { KanbanAction } from '@models/kanban/kanban-view.model';
+import type { ProjectDraft } from '@models/kanban/kanban.model';
 import type { OptimisticMove } from './kanban-move.model';
 import { pendingMove, projectMoves, resolveMove } from './kanban-moves';
 
@@ -15,7 +16,9 @@ export class KanbanUiStateService {
   readonly tabs = this.state.tabs;
   readonly activeView = this.state.activeView;
   readonly loading = this.state.loading;
+  readonly saving = this.state.saving;
   readonly error = this.state.error;
+  readonly empty = this.state.empty;
   readonly savingMoves = computed(() => this.moves().length > 0);
   readonly view = computed(() => {
     const source = this.state.view();
@@ -61,5 +64,9 @@ export class KanbanUiStateService {
 
   reload(): void {
     this.state.reload();
+  }
+
+  createProject(draft: ProjectDraft): void {
+    this.state.createProject(draft);
   }
 }

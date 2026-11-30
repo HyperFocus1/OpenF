@@ -6,6 +6,7 @@ import { LocalFileService } from '@core/services/files/local-file.service';
 import {
   ColumnId,
   KanbanSnapshot,
+  ProjectDraft,
   TaskChanges,
   TaskDraft,
   TaskMove,
@@ -30,10 +31,12 @@ export class KanbanStateService {
   private readonly loadingState = signal(false);
   private readonly savingState = signal(false);
   private readonly errorState = signal('');
+  private readonly emptyState = signal(false);
   private loadSubscription: Subscription | undefined;
   readonly loading = this.loadingState.asReadonly();
   readonly saving = this.savingState.asReadonly();
   readonly error = this.errorState.asReadonly();
+  readonly empty = this.emptyState.asReadonly();
   private readonly query = signal('');
   private readonly priority = signal<TaskPriority | 'all'>('all');
   private readonly assignee = signal('all');
@@ -269,6 +272,24 @@ export class KanbanStateService {
       },
     );
   }
+  createProject(draft: ProjectDraft): void {
+    if (this.saving() || this.loading() || !this.empty()) return;
+    this.savingState.set(true);
+    this.errorState.set('');
+    defer(() => this.source.createProject(draft))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.savingState.set(false)),
+      )
+      .subscribe({
+        next: (data) => {
+          this.setSnapshot(data);
+          this.patchScreen({ announcement: `Proyecto ${data.project.name} creado.` });
+        },
+        error: () =>
+          this.errorState.set('No pudimos crear el proyecto. Revisa los datos e inténtalo de nuevo.'),
+      });
+  }
   updateTask(id: string, changes: TaskChanges): void {
     this.mutate(
       () => this.source.updateTask(id, changes),
@@ -325,7 +346,7 @@ export class KanbanStateService {
         finalize(() => this.loadingState.set(false)),
       )
       .subscribe({
-        next: (data) => this.snapshot.set(data),
+        next: (data) => this.setSnapshot(data),
         error: () => this.errorState.set('No se pudo cargar el tablero. Inténtalo de nuevo.'),
       });
   }
@@ -345,11 +366,16 @@ export class KanbanStateService {
       )
       .subscribe({
         next: ({ result, data }) => {
-          this.snapshot.set(data);
-          success(result);
+          this.setSnapshot(data);
+          if (data) success(result);
         },
         error: () => this.errorState.set('No se pudo guardar el cambio. Vuelve a intentarlo.'),
       });
+  }
+
+  private setSnapshot(data: KanbanSnapshot | null): void {
+    this.snapshot.set(data);
+    this.emptyState.set(data === null);
   }
 }
 function normalize(value: string): string {
