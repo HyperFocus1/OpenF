@@ -50,9 +50,9 @@ export class Register {
     maxLength(path.email, 255, { message: 'El correo es demasiado largo.' });
     required(path.password, { message: 'Crea una contraseña.' });
     minLength(path.password, 6, { message: 'Utiliza al menos 6 caracteres.' });
-    maxLength(path.password, 25, { message: 'Utiliza como máximo 128 caracteres.' });
+    maxLength(path.password, 20, { message: 'Utiliza como máximo 20 caracteres.' });
     required(path.confirmPassword, { message: 'Repite tu contraseña.' });
-    maxLength(path.confirmPassword, 128, { message: 'Utiliza como máximo 128 caracteres.' });
+    maxLength(path.confirmPassword, 20, { message: 'Utiliza como máximo 20 caracteres.' });
     validate(path.confirmPassword, ({ value, valueOf }) =>
       value() === valueOf(path.password)
         ? null

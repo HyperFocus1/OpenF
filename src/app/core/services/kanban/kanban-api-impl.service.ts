@@ -89,7 +89,7 @@ export class KanbanApiServiceImpl implements KanbanService {
     };
     return this.http.post<KanbanApiProject>(this.url + '/projects', request).pipe(
       tap(() => this.session.markProjectInitialized()),
-      switchMap((project) => this.loadProject(project)),
+      switchMap((project) => this.loadProject(project, of<KanbanApiTask[]>([]))),
     );
   }
 
@@ -167,10 +167,15 @@ export class KanbanApiServiceImpl implements KanbanService {
     return throwError(() => new Error('La API todavía no admite reacciones.'));
   }
 
-  private loadProject(project: KanbanApiProject): Observable<KanbanSnapshot> {
+  private loadProject(
+    project: KanbanApiProject,
+    tasks: Observable<KanbanApiTask[]> = this.http.get<KanbanApiTask[]>(
+      `${this.url}/projects/${project.id}/tasks`,
+    ),
+  ): Observable<KanbanSnapshot> {
     return forkJoin({
       columns: this.http.get<KanbanApiColumn[]>(`${this.url}/projects/${project.id}/columns`),
-      tasks: this.http.get<KanbanApiTask[]>(`${this.url}/projects/${project.id}/tasks`),
+      tasks,
     }).pipe(
       map(({ columns, tasks }) => {
         this.activeProject = project;

@@ -1,5 +1,9 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+  TestRequest,
+} from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -13,12 +17,14 @@ describe('Sesión HTTP con cookies', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [
-      provideRouter([]),
-      provideAuth(),
-      provideHttpClientTesting(),
-      { provide: API_URL, useValue: '/api' },
-    ] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideAuth(),
+        provideHttpClientTesting(),
+        { provide: API_URL, useValue: '/api' },
+      ],
+    });
     session = TestBed.inject(SessionService);
     http = TestBed.inject(HttpTestingController);
     document.cookie = 'OPENF-XSRF-TOKEN=csrf-test; Path=/';
@@ -28,15 +34,24 @@ describe('Sesión HTTP con cookies', () => {
     document.cookie = 'OPENF-XSRF-TOKEN=; Max-Age=0; Path=/';
   });
 
-  it('obtiene CSRF antes de login y envía cookies sin Bearer', async () => {
+  async function expectRequest(url: string): Promise<TestRequest> {
+    let request: TestRequest | undefined;
+    await vi.waitFor(() => {
+      request = http.expectOne(url);
+    });
+    return request!;
+  }
+
+  it('reutiliza el bootstrap CSRF del guard y envía cookies sin Bearer', async () => {
     const credentials = { email: user.email, password: 'password' };
+    const bootstrap = session.ensureInitialized();
+    const sessionRequest = http.expectOne('/api/session');
+    expect(sessionRequest.request.withCredentials).toBe(true);
+    sessionRequest.flush({ user: null, hasProjectInitializer: false });
+    await bootstrap;
+
     const login = session.login(credentials);
-    const bootstrap = http.expectOne('/api/session');
-    expect(bootstrap.request.withCredentials).toBe(true);
-    bootstrap.flush({ user: null, hasProjectInitializer: false });
-    await Promise.resolve();
-    await Promise.resolve();
-    const request = http.expectOne('/api/session/login');
+    const request = await expectRequest('/api/session/login');
     expect(request.request.body).toEqual(credentials);
     expect(request.request.withCredentials).toBe(true);
     expect(request.request.headers.get('X-XSRF-TOKEN')).toBe('csrf-test');
@@ -52,9 +67,7 @@ describe('Sesión HTTP con cookies', () => {
     const registration = session.register(data);
     const rejected = expect(registration).rejects.toMatchObject({ code: 'invalid-response' });
     http.expectOne('/api/session').flush({ user: null, hasProjectInitializer: false });
-    await Promise.resolve();
-    await Promise.resolve();
-    const request = http.expectOne('/api/session/register');
+    const request = await expectRequest('/api/session/register');
     expect(request.request.body).toEqual({
       name: data.name,
       last_name: data.lastName,
@@ -69,9 +82,7 @@ describe('Sesión HTTP con cookies', () => {
   it('permite login cuando la lectura inicial responde como sesión anónima con 401', async () => {
     const login = session.login({ email: user.email, password: 'password' });
     http.expectOne('/api/session').flush({}, { status: 401, statusText: 'Unauthorized' });
-    await Promise.resolve();
-    await Promise.resolve();
-    http.expectOne('/api/session/login').flush({ user, hasProjectInitializer: false });
+    (await expectRequest('/api/session/login')).flush({ user, hasProjectInitializer: false });
     await login;
     expect(session.user()).toEqual(user);
   });

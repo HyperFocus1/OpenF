@@ -271,6 +271,7 @@ export class KanbanStateService {
           announcement: `Tarea ${task.code} creada en ${this.columnName(task.columnId)}.`,
         });
       },
+      (data, task) => ({ ...data, tasks: [...data.tasks, task] }),
     );
   }
   createProject(draft: ProjectDraft): void {

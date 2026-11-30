@@ -15,7 +15,7 @@
       <input id="register-email" ofInput type="email" placeholder=" " autocomplete="username" inputmode="email"
         [formField]="registerForm.email" [ofInvalid]="!!errors().email" [attr.aria-describedby]="errors().email ? 'register-email-error' : null">
     </of-form-field>
-    <of-form-field label="Contraseña" controlId="register-password" hint="Al menos 15 caracteres." [error]="errors().password">
+    <of-form-field label="Contraseña" controlId="register-password" hint="Entre 6 y 20 caracteres." [error]="errors().password">
       <input id="register-password" ofInput [type]="showPassword() ? 'text' : 'password'" placeholder=" " autocomplete="new-password"
         [formField]="registerForm.password" [ofInvalid]="!!errors().password" [attr.aria-describedby]="errors().password ? 'register-password-error' : 'register-password-hint'">
       <of-icon-button fieldEnd [icon]="showPassword() ? 'eye-off' : 'eye'" [label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"

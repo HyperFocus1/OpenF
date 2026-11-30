@@ -56,8 +56,6 @@ export class AuthApiServiceImpl implements AuthService {
     action: 'login' | 'register',
     request: AuthLoginRequest | AuthRegisterRequest,
   ): Promise<AuthenticatedSession> {
-    // Always obtain the current anonymous session and CSRF cookie before a mutation.
-    await this.restoreSession();
     const result = await firstValueFrom(
       this.http.post<AuthSessionResponse>(this.url + '/' + action, request),
     );

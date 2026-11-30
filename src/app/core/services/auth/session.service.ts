@@ -1,10 +1,6 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import { AUTH_SERVICE_TOKEN } from '@configs/tokens';
-import {
-  AuthenticatedSession,
-  LoginCredentials,
-  RegistrationData,
-} from '@models/auth/auth.model';
+import { AuthenticatedSession, LoginCredentials, RegistrationData } from '@models/auth/auth.model';
 
 @Service()
 export class SessionService {
@@ -19,7 +15,11 @@ export class SessionService {
   readonly authenticated = computed(() => this.user() !== null);
 
   ensureInitialized(): Promise<void> {
-    return this.initialized ??= this.refresh().catch(() => undefined);
+    if (this.initialized) return this.initialized;
+    const initialization = this.refresh().catch(() => {
+      if (this.initialized === initialization) this.initialized = undefined;
+    });
+    return (this.initialized = initialization);
   }
 
   async refresh(): Promise<void> {
@@ -29,12 +29,14 @@ export class SessionService {
   }
 
   async login(credentials: LoginCredentials): Promise<void> {
+    await this.prepareAuthentication();
     const revision = ++this.revision;
     const session = await this.auth.login(credentials);
     if (revision === this.revision) this.accept(session);
   }
 
   async register(data: RegistrationData): Promise<void> {
+    await this.prepareAuthentication();
     const revision = ++this.revision;
     const session = await this.auth.register(data);
     if (revision === this.revision) this.accept(session);
@@ -55,6 +57,15 @@ export class SessionService {
     this.sessionState.update((session) =>
       session ? { ...session, hasProjectInitializer: true } : session,
     );
+  }
+
+  private async prepareAuthentication(): Promise<void> {
+    const initialization = this.initialized;
+    if (initialization) {
+      await initialization;
+      if (this.initialized === initialization) return;
+    }
+    await this.refresh();
   }
 
   private accept(session: AuthenticatedSession): void {

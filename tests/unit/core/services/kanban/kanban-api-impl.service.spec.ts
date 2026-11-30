@@ -98,16 +98,18 @@ describe('Kanban API strategy', () => {
     });
   });
 
-  it('crea con el contrato Java y convierte sus IDs y enums', async () => {
-    await load();
-    const pending = firstValueFrom(
-      source.createTask({
-        title: 'Nueva tarea',
-        description: 'Persistirla',
-        columnId: '11',
-        priority: 'high',
-      }),
-    );
+  it('crea con el contrato Java y reconcilia sin recargar el tablero', () => {
+    const state = TestBed.inject(KanbanStateService);
+    http.expectOne('/api/v1/projects').flush([project]);
+    http.expectOne('/api/v1/projects/7/columns').flush(columns);
+    http.expectOne('/api/v1/projects/7/tasks').flush([task]);
+
+    state.createTask({
+      title: 'Nueva tarea',
+      description: 'Persistirla',
+      columnId: '11',
+      priority: 'high',
+    });
     const request = http.expectOne('/api/v1/tasks');
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({
@@ -118,7 +120,12 @@ describe('Kanban API strategy', () => {
       priority: 'HIGH',
     });
     request.flush({ ...task, id: 22, columnId: 11, title: 'Nueva tarea', priority: 'HIGH' });
-    await expect(pending).resolves.toMatchObject({ id: '22', columnId: '11', priority: 'high' });
+    expect(state.tasks().find((task) => task.id === '22')).toMatchObject({
+      columnId: '11',
+      priority: 'high',
+    });
+    expect(state.saving()).toBe(false);
+    http.expectNone((request) => request.method === 'GET');
   });
 
   it('trata una cuenta sin proyectos como onboarding, no como error', async () => {
@@ -149,7 +156,7 @@ describe('Kanban API strategy', () => {
     expect(markProjectInitialized).toHaveBeenCalledOnce();
     expect(hasProjectInitializer).toBe(true);
     http.expectOne('/api/v1/projects/7/columns').flush([...columns].reverse());
-    http.expectOne('/api/v1/projects/7/tasks').flush([]);
+    http.expectNone('/api/v1/projects/7/tasks');
     await expect(pending).resolves.toMatchObject({
       project: { name: 'Proyecto real' },
       tasks: [],
