@@ -1,5 +1,5 @@
 import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { email, form, FormField as SignalField, minLength, required, submit, validate } from '@angular/forms/signals';
+import { email, form, FormField as SignalField, maxLength, minLength, required, submit, validate } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { SessionService } from '@core/services/auth/session.service';
 import { authError } from '@shared/utils/auth-error';
@@ -21,12 +21,17 @@ export class Register {
   protected readonly model = signal<Registration>(emptyRegistration());
   protected readonly registerForm = form(this.model, path => {
     required(path.name, { message: 'Introduce tu nombre.' });
+    maxLength(path.name, 100, { message: 'Utiliza como máximo 100 caracteres.' });
     required(path.lastName, { message: 'Introduce tu apellido.' });
+    maxLength(path.lastName, 100, { message: 'Utiliza como máximo 100 caracteres.' });
     required(path.email, { message: 'Introduce tu correo.' });
     email(path.email, { message: 'Introduce un correo válido.' });
+    maxLength(path.email, 255, { message: 'El correo es demasiado largo.' });
     required(path.password, { message: 'Crea una contraseña.' });
-    minLength(path.password, 8, { message: 'Utiliza al menos 8 caracteres.' });
+    minLength(path.password, 15, { message: 'Utiliza al menos 15 caracteres.' });
+    maxLength(path.password, 128, { message: 'Utiliza como máximo 128 caracteres.' });
     required(path.confirmPassword, { message: 'Repite tu contraseña.' });
+    maxLength(path.confirmPassword, 128, { message: 'Utiliza como máximo 128 caracteres.' });
     validate(path.confirmPassword, ({ value, valueOf }) => value() === valueOf(path.password)
       ? null : { kind: 'passwordMismatch', message: 'Las contraseñas no coinciden.' });
   });

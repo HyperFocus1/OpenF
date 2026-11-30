@@ -1,5 +1,5 @@
 import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { email, form, FormField as SignalField, required, submit } from '@angular/forms/signals';
+import { email, form, FormField as SignalField, maxLength, required, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { SessionService } from '@core/services/auth/session.service';
 import { authError } from '@shared/utils/auth-error';
@@ -21,7 +21,9 @@ export class Login {
   protected readonly loginForm = form(this.model, (path) => {
     required(path.email, { message: 'Introduce tu correo.' });
     email(path.email, { message: 'Introduce un correo válido.' });
+    maxLength(path.email, 255, { message: 'El correo es demasiado largo.' });
     required(path.password, { message: 'Introduce tu contraseña.' });
+    maxLength(path.password, 128, { message: 'Utiliza como máximo 128 caracteres.' });
   });
   protected readonly showPassword = signal(false);
   protected readonly serverError = signal('');
