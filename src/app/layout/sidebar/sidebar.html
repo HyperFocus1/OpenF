@@ -1,45 +1,107 @@
-<aside class="fixed inset-y-0 left-0 z-20 w-rail p-6 compact:px-3 compact:py-4">
-  <nav class="flex h-full flex-col items-center" aria-label="Navegación principal">
-    <of-icon-button class="mb-2 [--of-icon-button-color:var(--of-primary)]" icon="brand" label="OpenF, opciones de cuenta" kind="navigation" size="lg" shape="circle" variant="secondary"
-      popoverTarget="account-menu" [expanded]="menuOpen()" />
-    <div class="flex flex-col items-center">
-      @for (item of items; track item.path) {
-        <of-icon-button [icon]="item.icon" [label]="item.label" kind="navigation"
-          size="lg" shape="circle" variant="secondary" [active]="currentPath() === item.path" [current]="currentPath() === item.path"
-          (pressed)="navigate(item.path)" />
-      }
-    </div>
-    <of-icon-button class="mt-auto" icon="apps" label="Opciones de cuenta" kind="navigation" size="lg" shape="circle" variant="secondary"
-      popoverTarget="account-menu" [expanded]="menuOpen()" />
+<aside
+  class="fixed inset-y-0 left-0 z-50 flex w-rail flex-col items-center border-r border-outline-subtle bg-surface"
+>
+  <button
+    type="button"
+    aria-label="OpenF, ir a inicio"
+    title="OpenF"
+    class="flex h-18 w-full shrink-0 items-center justify-center border-0 border-b border-outline-subtle bg-transparent text-content transition-colors hover:bg-surface-hover compact:h-14 [--of-icon-size:29px] compact:[--of-icon-size:27px]"
+    (click)="navigate('/app/home')"
+  >
+    <of-icon name="brand" />
+  </button>
+
+  <nav
+    class="flex w-full flex-1 flex-col items-center gap-3 py-6 compact:gap-2 compact:py-3"
+    aria-label="Navegación principal"
+  >
+    @for (item of items; track item.path) {
+      <button
+        type="button"
+        class="relative flex size-12 items-center justify-center rounded-full border transition-colors compact:size-10 [--of-icon-size:21px] compact:[--of-icon-size:18px]"
+        [class]="
+          currentPath() === item.path
+            ? 'border-primary bg-primary text-on-primary hover:bg-[var(--of-primary-hover)]'
+            : 'border-transparent bg-transparent text-content-muted hover:border-outline-subtle hover:bg-surface-hover hover:text-content'
+        "
+        [attr.aria-current]="currentPath() === item.path ? 'page' : null"
+        [attr.aria-label]="item.label"
+        [attr.title]="item.label"
+        (click)="navigate(item.path)"
+      >
+        @if (currentPath() === item.path) {
+          <span
+            aria-hidden="true"
+            class="absolute -left-3 h-5 w-0.5 rounded-full bg-[var(--of-focus)] compact:-left-2"
+          ></span>
+        }
+        <of-icon [name]="item.icon" />
+      </button>
+    }
   </nav>
 </aside>
+
+<header
+  class="fixed top-0 right-0 left-[var(--of-rail-width)] z-40 border-b border-outline-subtle bg-surface"
+>
+  <div class="flex h-18 items-center justify-end px-8 compact:h-14 compact:px-4">
+    <button
+      type="button"
+      popovertarget="account-menu"
+      aria-label="Opciones de cuenta"
+      aria-controls="account-menu"
+      [attr.aria-expanded]="menuOpen()"
+      class="flex min-h-11 shrink-0 items-center gap-2.5 rounded-control border border-outline-subtle bg-surface px-3 py-1.5 text-[13px] font-semibold text-content transition-colors hover:border-content hover:bg-surface-hover compact:size-10 compact:justify-center compact:p-0"
+    >
+      <of-avatar [name]="session.user()?.name || 'Cuenta'" size="md" tone="neutral" />
+      <span class="max-w-32 truncate compact:hidden">{{ session.user()?.name || 'Cuenta' }}</span>
+    </button>
+  </div>
+</header>
 <of-popover popoverId="account-menu" label="Opciones de cuenta" (toggled)="menuOpen.set($event)">
-  <h2 class="mx-2 mb-5 text-2xl leading-normal font-medium tracking-[-0.7px]">Opciones</h2>
-  <div class="flex items-center gap-3 p-2">
-    <span class="flex size-9 flex-none items-center justify-center rounded-full bg-surface-active"><of-icon name="user" /></span>
+  <h2 class="mb-4 text-lg leading-tight font-bold tracking-[-0.02em]">Opciones</h2>
+  <div class="flex items-center gap-3 border-y border-outline-subtle py-4">
+    <of-avatar [name]="session.user()?.name || 'Cuenta'" size="md" tone="neutral" />
     <div class="flex min-w-0 flex-col gap-0.5">
-      <strong class="overflow-hidden text-[13px] font-semibold text-ellipsis">{{ session.user()?.name }}</strong>
+      <strong class="overflow-hidden text-[13px] font-semibold text-ellipsis">{{
+        session.user()?.name
+      }}</strong>
       <span class="truncate text-[11px] text-content-muted">{{ session.user()?.email }}</span>
     </div>
   </div>
-  <div class="mx-2 mt-3 mb-2 h-px bg-outline-subtle"></div>
-  <div class="px-2 py-3">
+  <div class="py-4">
     <p class="mb-2 text-[11px] text-content-muted">Apariencia</p>
-    <div role="group" aria-label="Tema" class="grid grid-cols-3 gap-1 rounded-control bg-surface-active p-1">
+    <div
+      role="group"
+      aria-label="Tema"
+      class="grid grid-cols-3 gap-1 rounded-control bg-surface-lowest p-1"
+    >
       @for (option of themes; track option.value) {
-        <button ofButton="ghost" size="sm" type="button" toggle
-          class="min-w-0 px-1 text-[11px]"
-          [active]="theme() === option.value" (click)="setTheme(option.value)">
+        <button
+          type="button"
+          class="min-h-8 min-w-0 rounded-control border border-transparent bg-transparent px-1 text-[11px] text-content-muted hover:text-content"
+          [class.border-outline-subtle]="theme() === option.value"
+          [class.bg-surface]="theme() === option.value"
+          [class.text-content]="theme() === option.value"
+          [attr.aria-pressed]="theme() === option.value"
+          (click)="setTheme(option.value)"
+        >
           {{ option.label }}
         </button>
       }
     </div>
   </div>
-  <div class="mx-2 mt-1 mb-2 h-px bg-outline-subtle"></div>
-  <button ofButton="ghost" icon="logout" type="button"
-    class="flex min-h-12 w-full items-center justify-start gap-3 rounded-control border-0 bg-transparent p-3 text-left text-[13px] font-normal text-inherit focus-visible:outline-focus"
-    [busy]="signingOut()" (click)="logout()">
+  <button
+    type="button"
+    class="flex min-h-10 w-full items-center justify-center gap-2 rounded-control border border-content bg-primary px-3 text-[12px] font-semibold text-on-primary [--of-icon-size:15px]"
+    [disabled]="signingOut()"
+    [attr.aria-busy]="signingOut()"
+    (click)="logout()"
+  >
+    <of-icon name="logout" />
     <span>{{ signingOut() ? 'Cerrando sesión…' : 'Cerrar sesión' }}</span>
   </button>
-  @if (error()) { <p class="px-3 py-2 text-xs leading-normal text-danger" role="alert">{{ error() }}</p> }
+  @if (error()) {
+    <p class="px-3 py-2 text-xs leading-normal text-danger" role="alert">{{ error() }}</p>
+  }
 </of-popover>

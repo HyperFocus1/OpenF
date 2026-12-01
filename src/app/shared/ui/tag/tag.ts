@@ -9,7 +9,7 @@ import { Component, input } from '@angular/core';
     <ng-content />`,
   host: {
     class:
-      'inline-flex max-w-full items-center gap-1 rounded-[3px] bg-surface-active px-1.5 py-1 text-[10px] leading-none font-medium whitespace-nowrap text-content',
+      'inline-flex max-w-full items-center gap-1 rounded-[3px] bg-surface-active px-2 py-1.5 text-[11px] leading-none font-medium whitespace-nowrap text-content',
     '[style.background-color]': 'color()',
     '[style.color]': 'color() ? "#fff" : null',
   },

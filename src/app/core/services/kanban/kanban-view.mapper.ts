@@ -11,7 +11,6 @@ import type {
 export const KANBAN_TABS: readonly TabOption[] = [
   { id: 'board', label: 'Tablero', icon: 'kanban' },
   { id: 'list', label: 'Lista', icon: 'list' },
-  { id: 'roadmap', label: 'Roadmap', icon: 'tree' },
 ];
 
 function icon(value: string, fallback: IconName): IconName {

@@ -19,7 +19,7 @@ export interface TabOption {
       [class]="
         variant() === 'underline'
           ? 'w-full border-b border-outline-subtle'
-          : 'rounded-control border border-outline-subtle bg-surface-lowest p-1'
+          : 'rounded-full border-0 bg-transparent p-0'
       "
       role="tablist"
       [attr.aria-label]="label()"
@@ -28,11 +28,11 @@ export interface TabOption {
       @for (option of options(); track option.id) {
         <button
           ofRipple
-          class="inline-flex min-h-9 items-center justify-center gap-1.5 bg-transparent font-medium whitespace-nowrap text-content-muted aria-selected:text-content focus-visible:outline-offset-[-2px] [--of-icon-size:16px]"
+          class="inline-flex min-h-10 items-center justify-center gap-2 bg-transparent font-medium whitespace-nowrap text-content-muted aria-selected:text-content focus-visible:outline-offset-[-2px] [--of-icon-size:18px]"
           [class]="
             variant() === 'underline'
-              ? 'border-0 border-b-2 border-transparent px-2 py-2.5 text-[11px] aria-selected:border-primary'
-              : 'rounded-lg border border-transparent px-3.5 py-1.5 text-xs leading-5 aria-selected:border-outline-subtle aria-selected:bg-surface aria-selected:shadow-xs aria-selected:[&_of-icon]:text-primary compact:px-2.5'
+              ? 'border-0 border-b-2 border-transparent px-3 py-2.5 text-[12px] aria-selected:border-primary'
+              : 'rounded-full border border-transparent px-4 py-2 text-[13px] leading-5 hover:bg-surface-hover aria-selected:bg-surface-active aria-selected:text-content compact:px-3 compact:text-xs'
           "
           type="button"
           role="tab"
@@ -49,7 +49,7 @@ export interface TabOption {
           @if (option.count !== undefined) {
             <span
               class="flex h-4 min-w-4 items-center justify-center rounded px-1 text-[9px]"
-              [class]="value() === option.id ? 'bg-primary text-on-primary' : 'text-content-muted'"
+              [class]="value() === option.id ? 'bg-content text-on-primary' : 'text-content-muted'"
               >{{ option.count }}</span
             >
           }

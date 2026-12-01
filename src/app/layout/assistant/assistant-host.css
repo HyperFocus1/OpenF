@@ -8,10 +8,10 @@
   pointer-events: auto;
   transform: translate3d(
     calc(
-      var(--of-rail-width) + 12px + var(--assistant-x) *
-        (100vw - var(--of-rail-width) - var(--assistant-actor) - 24px)
+      var(--of-rail-width) + 16px + var(--assistant-x) *
+        (100vw - var(--of-rail-width) - var(--assistant-actor) - 32px)
     ),
-    calc(12px + var(--assistant-y) * (100dvh - var(--assistant-actor) - 24px)),
+    calc(76px + var(--assistant-y) * (100dvh - var(--assistant-actor) - 88px)),
     0
   );
   transition: transform var(--assistant-travel) cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -24,7 +24,7 @@
   right: 8px;
   bottom: calc(100% - 10px);
   width: max-content;
-  max-width: min(220px, calc(100vw - var(--of-rail-width) - 24px));
+  max-width: min(220px, calc(100vw - 24px));
   margin: 0;
   border: 1px solid var(--of-outline-subtle);
   border-radius: 12px 12px 3px 12px;
@@ -44,5 +44,14 @@
 @media (prefers-reduced-motion: reduce) {
   .assistant-stage {
     transition: none;
+  }
+}
+@media (max-width: 600px) {
+  .assistant-stage {
+    --assistant-actor: 72px;
+  }
+  .assistant-stage of-assistant-sprite {
+    transform: scale(0.75);
+    transform-origin: top left;
   }
 }

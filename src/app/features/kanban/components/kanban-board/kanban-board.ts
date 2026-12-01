@@ -18,7 +18,7 @@ import {
   output,
   SimpleChanges,
 } from '@angular/core';
-import { Icon, Tag } from '@shared/ui';
+import { Icon } from '@shared/ui';
 import { ColumnId } from '@models/kanban/kanban.model';
 import { BoardColumnView, KanbanTaskView, TaskDrop } from '@models/kanban/kanban-view.model';
 import { TaskCard } from '../task-card/task-card';
@@ -32,33 +32,36 @@ import { TaskCard } from '../task-card/task-card';
     CdkDropList,
     CdkDropListGroup,
     Icon,
-    Tag,
     TaskCard,
   ],
   host: { class: 'block min-w-0' },
   template: `
     <div
       cdkDropListGroup
-      class="-m-0.5 grid items-start [--kanban-column-width:minmax(255px,1fr)] gap-4 overflow-x-auto p-0.5 pb-4 max-[1150px]:[--kanban-column-width:270px] compact:[--kanban-column-width:250px] compact:gap-3"
+      class="-m-0.5 grid items-start [--kanban-column-width:minmax(300px,1fr)] gap-5 overflow-x-auto p-0.5 pb-4 max-[1450px]:[--kanban-column-width:285px] compact:[--kanban-column-width:265px] compact:gap-3"
       [style.grid-template-columns]="'repeat(' + columns().length + ', var(--kanban-column-width))'"
       aria-label="Tablero de tareas"
     >
       @for (column of columns(); track column.id) {
         <section
-          class="board-column min-w-0"
+          class="board-column min-w-0 overflow-hidden rounded-panel border border-outline-subtle bg-surface"
           [attr.data-column-id]="column.id"
           [attr.aria-label]="column.label"
         >
-          <header class="mb-3 flex h-10 items-center gap-2 border-b border-outline pb-3">
-            <h2>
-              <of-tag [color]="column.color" class="py-2 text-[10px] font-bold uppercase">{{
-                column.label
-              }}</of-tag>
+          <header
+            class="flex min-h-14 items-center gap-2.5 border-b border-outline-subtle px-4 py-3 compact:min-h-12 compact:px-3.5 compact:py-2.5"
+          >
+            <span
+              class="size-2 shrink-0 rounded-full"
+              [style.background-color]="column.color"
+            ></span>
+            <h2 class="text-[14px] font-semibold tracking-[-0.01em] compact:text-[12px]">
+              {{ column.label }}
             </h2>
             <span
-              class="flex size-5 items-center justify-center rounded-full bg-surface text-[10px]"
+              class="flex size-6 items-center justify-center rounded-full bg-surface-active text-[11px] text-content-muted compact:size-5 compact:text-[10px]"
               >{{ column.tasks.length }}</span><button
-              class="ml-auto flex size-7 items-center justify-center rounded-lg border-0 bg-transparent text-content-muted hover:bg-surface-active hover:text-content [--of-icon-size:15px]"
+              class="ml-auto flex size-8 items-center justify-center rounded-control border-0 bg-transparent text-content-muted hover:bg-surface-active hover:text-content compact:size-7 [--of-icon-size:16px] compact:[--of-icon-size:14px]"
               type="button"
               [attr.aria-label]="'Añadir tarea en ' + column.label"
               [disabled]="!column.canCreateTask"
@@ -69,14 +72,14 @@ import { TaskCard } from '../task-card/task-card';
             <of-icon
               name="more"
               aria-hidden="true"
-              class="text-content-muted [--of-icon-size:15px]"
+              class="text-content-muted [--of-icon-size:16px] compact:[--of-icon-size:14px]"
             />
           </header>
           <div
             cdkDropList
             [cdkDropListData]="column"
             (cdkDropListDropped)="drop($event)"
-            class="flex min-h-90 flex-col gap-2.5 rounded-[15px] border border-outline p-2 [&.cdk-drop-list-receiving]:bg-selected [&.cdk-drop-list-receiving]:outline [&.cdk-drop-list-receiving]:outline-primary"
+            class="flex min-h-96 flex-col gap-3 bg-surface-lowest p-3 compact:min-h-90 compact:gap-2.5 compact:p-2.5 [&.cdk-drop-list-receiving]:bg-selected [&.cdk-drop-list-receiving]:outline [&.cdk-drop-list-receiving]:outline-focus"
           >
             @for (task of column.tasks; track task.id) {
               <of-task-card
@@ -94,13 +97,13 @@ import { TaskCard } from '../task-card/task-card';
                 <ng-template cdkDragPlaceholder
                   ><div
                     aria-hidden="true"
-                    class="h-36 rounded-control border border-dashed border-primary bg-selected"
+                    class="h-36 rounded-control border border-dashed border-content bg-selected"
                   ></div
                 ></ng-template>
               </of-task-card>
             }
             <button
-              class="flex min-h-10 w-full items-center justify-center gap-1 rounded-lg border-0 bg-transparent p-2 text-[11px] hover:bg-surface [--of-icon-size:12px]"
+              class="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-control border border-dashed border-outline bg-transparent p-2.5 text-[12px] font-medium text-content-muted hover:border-content hover:bg-surface hover:text-content compact:min-h-9 compact:p-2 compact:text-[11px] [--of-icon-size:14px] compact:[--of-icon-size:12px]"
               type="button"
               [disabled]="!column.canCreateTask"
               (click)="added.emit(column.id)"

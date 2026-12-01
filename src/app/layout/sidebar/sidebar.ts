@@ -4,14 +4,18 @@ import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { SessionService } from '@core/services/auth/session.service';
 import { authError } from '@shared/utils/auth-error';
-import { Button, Icon, IconButton, IconName, Popover } from '@shared/ui';
+import { Avatar, Icon, IconName, Popover } from '@shared/ui';
 
-interface NavigationItem { label: string; icon: IconName; path: string; }
+interface NavigationItem {
+  label: string;
+  icon: IconName;
+  path: string;
+}
 type Theme = 'system' | 'light' | 'dark';
 
 @Component({
   selector: 'of-sidebar',
-  imports: [Button, Icon, IconButton, Popover],
+  imports: [Avatar, Icon, Popover],
   templateUrl: './sidebar.html',
   host: { class: 'block' },
 })
@@ -25,10 +29,13 @@ export class Sidebar {
     { value: 'light', label: 'Claro' },
     { value: 'dark', label: 'Oscuro' },
   ];
-  protected readonly currentPath = toSignal(this.router.events.pipe(
-    filter((event): event is NavigationEnd => event instanceof NavigationEnd),
-    map(event => event.urlAfterRedirects.split(/[?#]/)[0]),
-  ), { initialValue: this.router.url.split(/[?#]/)[0] });
+  protected readonly currentPath = toSignal(
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects.split(/[?#]/)[0]),
+    ),
+    { initialValue: this.router.url.split(/[?#]/)[0] },
+  );
   protected readonly menuOpen = signal(false);
   protected readonly signingOut = signal(false);
   protected readonly error = signal('');

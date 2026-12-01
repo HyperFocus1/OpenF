@@ -1,16 +1,18 @@
 <fieldset class="m-0 min-w-0 border-0 p-0" [attr.aria-busy]="view().busy || savingMoves() || null">
   <div>
-    <div class="mt-6 flex flex-wrap items-center justify-between gap-4">
+    <div
+      class="flex flex-wrap items-center justify-between gap-5 border-b border-outline-subtle py-6"
+    >
       <div class="flex items-center pl-1.5 [&>of-avatar]:-ml-1.5">
         @for (member of view().project.members; track member.name) {
-          <of-avatar [name]="member.name" [src]="member.avatarUrl" />
+          <of-avatar [name]="member.name" [src]="member.avatarUrl" size="md" />
         }
-        @if (view().activeView === 'board') {
+        @if (view().activeView === 'board' || view().activeView === 'list') {
           <button
             type="button"
             aria-label="Nueva tarea"
             title="Nueva tarea"
-            class="-ml-1 flex size-7 items-center justify-center rounded-full border border-canvas bg-primary text-on-primary hover:brightness-110 [--of-icon-size:15px]"
+            class="-ml-1 flex size-9 items-center justify-center rounded-full border border-surface bg-primary text-on-primary transition-colors hover:bg-[var(--of-primary-hover)] [--of-icon-size:16px]"
             [disabled]="!view().canCreateTask"
             (click)="action.emit({ type: 'newTaskOpened' })"
           >
@@ -18,30 +20,30 @@
           </button>
         }
       </div>
-      @if (view().activeView === 'board') {
-        <div class="flex min-w-0 items-center gap-4 compact:w-full compact:gap-2">
+      @if (view().activeView === 'board' || view().activeView === 'list') {
+        <div class="flex min-w-0 items-center gap-2 compact:w-full">
           <label
-            class="flex w-40 min-w-0 items-center gap-2 text-content-muted [--of-icon-size:14px] compact:flex-1"
+            class="flex h-11 w-60 min-w-0 items-center gap-2.5 rounded-control border border-outline-subtle bg-surface px-3.5 text-content-muted transition-colors focus-within:border-content compact:h-10 compact:flex-1 [--of-icon-size:16px]"
           >
             <of-icon name="search" /><input
               #searchInput
               type="search"
               aria-label="Buscar tareas"
               placeholder="Buscar tarea…"
-              class="w-full min-w-0 border-0 bg-transparent py-2 text-[11px] text-content placeholder:text-content-muted"
+              class="w-full min-w-0 border-0 bg-transparent py-2 text-[13px] text-content outline-none placeholder:text-content-muted compact:text-xs"
               [value]="view().search"
               (input)="action.emit({ type: 'searchChanged', value: searchInput.value })"
             />
           </label>
           <of-dropdown label="Filtros" panelId="kanban-filters" [count]="view().filterCount">
             <div class="flex flex-col gap-4">
-              <h2 class="text-[13px] font-medium">Filtrar tareas</h2>
-              <label class="flex flex-col gap-2 text-[11px] text-content-muted"
+              <h2 class="text-[15px] font-semibold">Filtrar tareas</h2>
+              <label class="flex flex-col gap-2 text-[12px] text-content-muted"
                 >Prioridad
                 <select
                   #prioritySelect
                   aria-label="Prioridad"
-                  class="rounded-lg border border-outline bg-surface p-2 text-xs text-content"
+                  class="rounded-lg border border-outline bg-surface p-2.5 text-[13px] text-content"
                   [value]="view().priorityFilter"
                   (change)="action.emit({ type: 'priorityChanged', value: prioritySelect.value })"
                 >
@@ -51,12 +53,12 @@
                   }
                 </select>
               </label>
-              <label class="flex flex-col gap-2 text-[11px] text-content-muted"
+              <label class="flex flex-col gap-2 text-[12px] text-content-muted"
                 >Responsable
                 <select
                   #assigneeSelect
                   aria-label="Responsable"
-                  class="rounded-lg border border-outline bg-surface p-2 text-xs text-content"
+                  class="rounded-lg border border-outline bg-surface p-2.5 text-[13px] text-content"
                   [value]="view().assigneeFilter"
                   (change)="action.emit({ type: 'assigneeChanged', value: assigneeSelect.value })"
                 >
@@ -66,12 +68,12 @@
                   }
                 </select>
               </label>
-              <label class="flex flex-col gap-2 text-[11px] text-content-muted"
+              <label class="flex flex-col gap-2 text-[12px] text-content-muted"
                 >Ordenar por
                 <select
                   #sortSelect
                   aria-label="Ordenar tareas"
-                  class="rounded-lg border border-outline bg-surface p-2 text-xs text-content"
+                  class="rounded-lg border border-outline bg-surface p-2.5 text-[13px] text-content"
                   [value]="view().sortOrder"
                   (change)="action.emit({ type: 'orderChanged', value: sortSelect.value })"
                 >
@@ -89,7 +91,7 @@
     </div>
     <div class="relative">
       @if (view().busy || savingMoves()) {
-        <p role="status" class="absolute mt-1 text-xs text-content-muted">Guardando cambios…</p>
+        <p role="status" class="absolute mt-1 text-[13px] text-content-muted">Guardando cambios…</p>
       }
     </div>
     @if (view().error && !view().createOpen && !view().detailOpen) {
@@ -102,28 +104,28 @@
       tabindex="0"
       class="mt-7 min-h-96"
     >
-      @if (view().activeView === 'board') {
-        @if (!view().tasks.length && view().hasFilters) {
-          <div class="flex flex-col items-center gap-3 px-5 py-20 text-center">
-            <of-icon name="search" />
-            <h2 class="text-xl font-medium">No encontramos tareas</h2>
-            <p class="text-xs text-content-muted">Prueba con otra búsqueda o ajusta los filtros.</p>
-            <button
-              ofButton="secondary"
-              size="sm"
-              (click)="action.emit({ type: 'filtersCleared' })"
-            >
-              Mostrar todas las tareas
-            </button>
-          </div>
-        } @else {
-          <of-kanban-board
-            [columns]="view().columns"
-            (opened)="action.emit({ type: 'taskOpened', id: $event })"
-            (added)="action.emit({ type: 'newTaskOpened', columnId: $event })"
-            (moved)="action.emit({ type: 'taskMoved', move: $event })"
-          />
-        }
+      @if (!view().tasks.length && view().hasFilters) {
+        <div class="flex flex-col items-center gap-3 px-5 py-20 text-center">
+          <of-icon name="search" />
+          <h2 class="text-xl font-medium">No encontramos tareas</h2>
+          <p class="text-xs text-content-muted">Prueba con otra búsqueda o ajusta los filtros.</p>
+          <button ofButton="secondary" size="sm" (click)="action.emit({ type: 'filtersCleared' })">
+            Mostrar todas las tareas
+          </button>
+        </div>
+      } @else if (view().activeView === 'board') {
+        <of-kanban-board
+          [columns]="view().columns"
+          (opened)="action.emit({ type: 'taskOpened', id: $event })"
+          (added)="action.emit({ type: 'newTaskOpened', columnId: $event })"
+          (moved)="action.emit({ type: 'taskMoved', move: $event })"
+        />
+      } @else if (view().activeView === 'list') {
+        <of-kanban-list
+          [columns]="view().columns"
+          (opened)="action.emit({ type: 'taskOpened', id: $event })"
+          (added)="action.emit({ type: 'newTaskOpened', columnId: $event })"
+        />
       }
     </div>
     <p class="of-sr-only" role="status">{{ view().announcement }}</p>

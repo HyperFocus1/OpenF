@@ -15,11 +15,11 @@ import { Icon, IconName } from '../icon/icon';
       [attr.aria-expanded]="open()"
       [attr.aria-controls]="open() ? panelId() : null"
       aria-haspopup="dialog"
-      class="flex items-center justify-center gap-2 text-[11px] text-content hover:bg-surface-hover [--of-icon-size:14px]"
+      class="flex items-center justify-center gap-2 text-[13px] font-medium text-content transition-colors hover:bg-surface-hover [--of-icon-size:16px]"
       [class]="
         iconOnly()
-          ? 'size-7 rounded-md border-0 bg-transparent p-1'
-          : 'min-h-9 rounded-lg border border-outline-subtle bg-surface px-3 py-1.5'
+          ? 'size-8 rounded-control border-0 bg-transparent p-1'
+          : 'min-h-10 rounded-control border border-content bg-surface px-3.5 py-2'
       "
       (click)="open.update((value) => !value)"
     >
@@ -49,7 +49,7 @@ import { Icon, IconName } from '../icon/icon';
         [attr.aria-label]="label()"
         cdkTrapFocus
         [cdkTrapFocusAutoCapture]="true"
-        class="w-60 max-w-[calc(100vw-32px)] rounded-control border border-outline-subtle bg-surface p-5 text-content shadow-[var(--of-popover-shadow)]"
+        class="w-72 max-w-[calc(100vw-32px)] rounded-panel border border-outline-subtle bg-surface p-5 text-content shadow-[var(--of-popover-shadow)]"
       >
         <ng-content />
       </div>

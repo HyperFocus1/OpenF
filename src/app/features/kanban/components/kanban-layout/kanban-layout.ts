@@ -6,9 +6,11 @@ import { Tabs, TabOption } from '@shared/ui';
   selector: 'of-kanban-layout',
   imports: [Tabs],
   template: `
-    <div class="mx-auto min-w-0 max-w-[1720px] px-7 pt-8 pb-8 compact:px-2 compact:pt-4">
-      <header class="flex flex-col items-start gap-2.5">
-        <h1 class="text-[28px] leading-tight font-normal tracking-[-0.7px]">Tasks</h1>
+    <div class="mx-auto min-w-0 max-w-[1480px] px-8 pt-10 pb-12 compact:px-4 compact:pt-6">
+      <header
+        class="flex flex-wrap items-center justify-between gap-4 border-b border-outline-subtle pb-5"
+      >
+        <h1 class="text-[34px] leading-tight font-bold tracking-[-0.03em]">Tasks</h1>
         @if (tabs().length) {
           <of-tabs
             label="Vistas de tareas"
